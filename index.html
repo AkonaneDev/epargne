@@ -61,6 +61,10 @@ button.btn.small{padding:2px 8px;font-size:12.5px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:16px}
 .form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px 18px}
+.lf{border-bottom:1px solid var(--grid);padding:6px 0 10px}
+.lf>div{display:flex;gap:10px;margin-top:4px}
+.form-grid .lf label{flex:1;flex-direction:column;align-items:flex-start;gap:2px;font-size:12.5px;color:var(--ink2)}
+.lf input{width:100%!important}
 .form-grid label{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .seg{display:inline-flex;border:1px solid var(--axis);border-radius:7px;overflow:hidden}
 .seg button{border:0;background:var(--surface);color:var(--ink2);font:inherit;padding:5px 10px;cursor:pointer}
@@ -123,6 +127,7 @@ details summary{cursor:pointer;color:var(--ink2);font-size:13px}
   <nav id="nav">
     <button data-s="bord" class="on">Tableau de bord</button>
     <button data-s="gains">Gains</button>
+    <button data-s="rendement">Rendement</button>
     <button data-s="saisie">Saisie mensuelle</button>
     <button data-s="repart">Répartition</button>
     <button data-s="expo">Exposition</button>
@@ -196,14 +201,37 @@ details summary{cursor:pointer;color:var(--ink2);font-size:13px}
   </div>
 </section>
 
+<!-- RENDEMENT -->
+<section id="rendement">
+  <div class="tiles" id="rTiles"></div>
+  <div class="card">
+    <h2>Rendement par ligne</h2>
+    <p class="hint" id="rHint"></p>
+    <div class="scroll"><table id="rTable" class="cards"></table></div>
+    <p class="note" id="rNote" style="margin-top:10px"></p>
+  </div>
+  <div class="card">
+    <h2>Historique des versements</h2>
+    <p class="hint">Importe un fichier d'historique (.json). Il remplace les mouvements des lignes qu'il contient, sans toucher au reste.</p>
+    <div class="row"><label class="btn">Importer un historique <input type="file" id="impH" accept=".json,application/json" style="display:none"></label><span class="note" id="rMsg"></span></div>
+  </div>
+  <div class="card">
+    <h2>Comment lire ces chiffres</h2>
+    <p class="note"><b>Rendement absolu</b> = gain ÷ total versé. Il ne tient pas compte du temps.<br>
+    <b>Rendement annuel</b> = taux qui, appliqué à chaque versement depuis sa date, donne la valeur actuelle (TRI). Il permet de comparer des placements de durées différentes. Il n'est pas affiché avant un an.<br>
+    Les frais d'achat sont compris, les impôts non. Le passé ne prédit pas la suite.</p>
+  </div>
+</section>
+
 <!-- SAISIE -->
 <section id="saisie">
   <div class="card">
     <h2 id="formTitle">Nouvelle saisie</h2>
-    <p class="hint">Une fois par mois : la valeur de chaque ligne (ce qu'affiche ton courtier) et le total versé dans le mois. Les valeurs du mois précédent sont pré-remplies.</p>
+    <p class="hint">Une fois par mois : la valeur de chaque ligne (ce qu'affiche ton courtier) et ce que tu y as investi dans le mois : le montant des achats, frais compris. Pour une vente, mets un montant négatif. Les valeurs du mois précédent sont pré-remplies.</p>
     <div class="row" style="margin-bottom:10px">
       <label>Mois <input type="month" id="fMois"></label>
-      <label>Total versé ce mois (€) <input type="number" id="fVerse" step="1"></label>
+      <label>Date des valeurs <input type="date" id="fDate"></label>
+      <span>Total versé : <b id="fVerse"></b></span>
     </div>
     <div class="form-grid" id="fLignes"></div>
     <div class="row" style="margin-top:12px">
@@ -415,6 +443,7 @@ const ANCIENS={"SCPI Corum Origin":-1104397705,"MSCI ACWI":264089906,"MSCI World
 const hash=t=>{ let h=0; for(const c of t) h=(h*31+c.charCodeAt(0))|0; return h; };
 function migrer(d){
   d.hyp={...HYP_DEF,...d.hyp};
+  if(!Array.isArray(d.flux)) d.flux=[];   // mouvements : d date, l ligne, m montant investi (négatif : argent récupéré), e estimé
   if(!d.profils) d.profils=JSON.parse(JSON.stringify(PROFILS_DEF));
   // remplace les anciennes compositions approximatives, seulement si elles n'ont pas été modifiées à la main
   for(const k in ANCIENS) if(d.profils[k] && hash(JSON.stringify(d.profils[k]))===ANCIENS[k]) d.profils[k]=JSON.parse(JSON.stringify(PROFILS_DEF[k]));
@@ -637,6 +666,41 @@ function renderGains(){
       return `<tr><td>${a} ans (${h.anneeNaiss+a})</td>${td("Capital projeté",fmtK(v))}${td("Brut / mois",fmtE(b))}${td("Net / mois",`<b>${fmtE(n)}</b>`)}${td("Objectif S1",fmtP(o.ecart1?n/o.ecart1:1,0))}</tr>`; }).join("");
 }
 
+/* ---------- rendement ---------- */
+function tri(fl,fin,v){ // taux annuel r tel que somme(versement × (1+r)^durée) = valeur
+  const T=fl.map(f=>[(Date.parse(fin)-Date.parse(f.d))/31557600000,f.m]), g=r=>T.reduce((t,[a,m])=>t+m*Math.pow(1+r,a),0)-v;
+  let lo=-0.99, hi=10; if(g(lo)>0||g(hi)<0) return null;
+  for(let k=0;k<100;k++){ const m=(lo+hi)/2; if(g(m)<0) lo=m; else hi=m; } return (lo+hi)/2; }
+function bilanFlux(fl,fin,v){
+  const verse=fl.reduce((t,f)=>t+Math.max(0,f.m),0), repris=fl.reduce((t,f)=>t+Math.max(0,-f.m),0), gain=v+repris-verse;
+  const debut=fl.reduce((d,f)=>f.d<d?f.d:d,fin), long=Date.parse(fin)-Date.parse(debut)>=365*864e5;
+  return {verse,repris,v,gain,abs:verse?gain/verse:null,an:long&&verse?tri(fl,fin,v):null,debut,est:fl.some(f=>f.e)}; }
+function renderRendement(){
+  const last=sorted().at(-1), fin=dateValeurs(last), F=D.flux.filter(f=>f.d<=fin), jour=d=>new Date(d+"T12:00").toLocaleDateString("fr-FR");
+  const val=l=>+last.v[l.id]||0, de=id=>F.filter(f=>f.l===id);
+  const avec=D.lignes.filter(l=>l.inclus&&de(l.id).length).map(l=>({n:l.nom,...bilanFlux(de(l.id),fin,val(l))})).sort((a,b)=>b.v-a.v);
+  const sans=D.lignes.filter(l=>l.inclus&&!de(l.id).length&&val(l)>0), vendu=de("vendu");
+  const ids=new Set(D.lignes.filter(l=>l.inclus).map(l=>l.id).concat("vendu")), tous=F.filter(f=>ids.has(f.l));
+  document.getElementById("rHint").textContent=`Valeurs au ${jour(fin)}. Avant impôt.`;
+  const T=document.getElementById("rTiles"), tb=document.getElementById("rTable"), note=document.getElementById("rNote");
+  if(!avec.length){ T.innerHTML=""; tb.innerHTML=""; note.textContent="Aucun versement connu pour l'instant : importe ton historique ci-dessous, ou indique le montant investi à chaque saisie mensuelle."; return; }
+  const tot=bilanFlux(tous,fin,avec.reduce((t,r)=>t+r.v,0)), sg=(v,f)=>v==null?"—":(v>=0?"+":"")+f(v), pc=v=>fmtP(v);
+  T.innerHTML=[["Total versé",fmtE(tot.verse),`depuis le ${jour(tot.debut)}`],["Gain",sg(tot.gain,fmtE),`valeur ${fmtE(tot.v)}`+(tot.repris?` · ${fmtE(tot.repris)} récupérés`:"")],
+    ["Rendement absolu",sg(tot.abs,pc),"depuis le début"],["Rendement annuel",(tot.est&&tot.an!=null?"≈ ":"")+sg(tot.an,pc),"par an, en moyenne"]]
+    .map(([a,b,c])=>`<div class="tile"><div class="lab">${a}</div><div class="val">${b}</div><div class="det">${c}</div></div>`).join("");
+  const td=(l,v)=>`<td data-l="${l}">${v}</td>`, ligne=r=>`<tr><td>${r.g?`<b>${r.n}</b>`:esc(r.n)}</td>${td("Versé",fmtE(r.verse))}${td("Valeur",fmtE(r.v))}${td("Gain",sg(r.gain,fmtE))}${td("Rendement absolu",sg(r.abs,pc))}${td("Rendement annuel",`<b>${r.est&&r.an!=null?"≈ ":""}${sg(r.an,pc)}</b>`)}${td("Depuis",jour(r.debut))}</tr>`;
+  tb.innerHTML=`<tr><th>Ligne</th><th>Versé</th><th>Valeur</th><th>Gain</th><th>Absolu</th><th>Annuel</th><th>Depuis</th></tr>`+avec.map(ligne).join("")+
+    (vendu.length?ligne({n:"Lignes vendues",...bilanFlux(vendu,fin,0),an:null}):"")+ligne({n:"Total",g:1,...tot});
+  note.innerHTML=[tot.est?"« ≈ » : une partie des dates d'achat est estimée.":"",sans.length?`<b>Historique manquant, non compté dans le total :</b> ${sans.map(l=>`${esc(l.nom)} (${fmtE(val(l))})`).join(", ")}.`:""].filter(Boolean).join("<br>");
+}
+document.getElementById("impH").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(), msg=document.getElementById("rMsg");
+  r.onload=()=>{ let h; try{ h=JSON.parse(r.result); if(h.type!=="historique-epargne"||!Array.isArray(h.lignes)||!Array.isArray(h.flux)||!h.flux.every(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.d)&&Number.isFinite(x.m)&&h.lignes.includes(x.l))) throw 0; }catch(_){ msg.textContent="Ce n'est pas un fichier d'historique valide."; return; }
+    const inconnues=h.lignes.filter(id=>id!=="vendu"&&!D.lignes.some(l=>l.id===id));
+    D.flux=D.flux.filter(x=>!(h.lignes.includes(x.l)&&(!h.jusquau||x.d<=h.jusquau))).concat(h.flux.filter(x=>!inconnues.includes(x.l)));
+    for(const [m,d] of Object.entries(h.dates||{})){ const s=D.saisies.find(x=>x.mois===m); if(s&&!s.date) s.date=d; }
+    save(); renderAll(); preparerForm(); msg.innerHTML=`<span class="ok">✓ ${h.flux.length} mouvements importés.</span>`+(inconnues.length?` ${inconnues.length} ligne(s) inconnue(s) ignorée(s).`:""); };
+  r.readAsText(f); e.target.value=""; };
+
 /* ---------- saisie ---------- */
 let editMois=null;
 function fillForm(mois){
@@ -645,25 +709,40 @@ function fillForm(mois){
   const next = mois || idxYm(ymIdx(S.at(-1).mois)+1);
   document.getElementById("formTitle").textContent = mois ? "Modifier "+ymLab(mois) : "Nouvelle saisie";
   document.getElementById("fMois").value=next;
-  document.getElementById("fVerse").value = mois ? (src.verse||0) : planTotal();
+  document.getElementById("fDate").value = mois ? dateValeurs(src) : aujourdhui();
   document.getElementById("fLignes").innerHTML = D.lignes.map(l=>
-    `<label><span>${esc(l.nom)}</span><input type="number" step="0.01" data-id="${l.id}" value="${src&&src.v[l.id]!=null?src.v[l.id]:0}"></label>`).join("");
+    `<div class="lf">${esc(l.nom)}<div><label>Valeur (€)<input type="number" step="0.01" data-id="${l.id}" value="${src&&src.v[l.id]!=null?src.v[l.id]:0}"></label>${l.inclus?`<label>Investi ce mois (€)<input type="number" step="0.01" data-vid="${l.id}" placeholder="0"></label>`:""}</div></div>`).join("");
+  remplirVerse();
   document.getElementById("fMsg").textContent="";
 }
+const isoJour=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const aujourdhui=()=>isoJour(new Date());
+function dateValeurs(s){ if(s.date) return s.date; const [y,m]=s.mois.split("-").map(Number), fin=isoJour(new Date(y,m,0)), j=aujourdhui(); return fin<j?fin:j; }
+const fluxMois=(id,mois)=>Math.round(D.flux.filter(f=>f.l===id&&f.d.startsWith(mois)).reduce((t,f)=>t+f.m,0)*100)/100;
+function totalVerse(){ let t=0; document.querySelectorAll("#fLignes [data-vid]").forEach(i=>t+=parseFloat(i.value)||0); document.getElementById("fVerse").textContent=fmtE(t); return t; }
+function remplirVerse(){ const m=document.getElementById("fMois").value; document.querySelectorAll("#fLignes [data-vid]").forEach(i=>{ i.value=(m&&fluxMois(i.dataset.vid,m))||""; }); totalVerse(); }
+document.getElementById("fMois").addEventListener("change",remplirVerse);
+document.getElementById("fLignes").addEventListener("input",totalVerse);
 /* brouillon : la saisie en cours survit si le téléphone recharge la page pendant que tu regardes ton courtier */
-const lireChamps=()=>{ const v={}; document.querySelectorAll("#fLignes input").forEach(i=>v[i.dataset.id]=i.value); return {edit:editMois,mois:document.getElementById("fMois").value,verse:document.getElementById("fVerse").value,v}; };
+const lireChamps=()=>{ const v={},w={}; document.querySelectorAll("#fLignes [data-id]").forEach(i=>v[i.dataset.id]=i.value); document.querySelectorAll("#fLignes [data-vid]").forEach(i=>w[i.dataset.vid]=i.value); return {edit:editMois,mois:document.getElementById("fMois").value,date:document.getElementById("fDate").value,v,w}; };
 document.getElementById("saisie").addEventListener("input",()=>localStorage.setItem(BROUILLON,JSON.stringify(lireChamps())));
 const jeterBrouillon=()=>localStorage.removeItem(BROUILLON);
 function preparerForm(){
   const b=lire(BROUILLON); if(!b||(b.edit&&!D.saisies.some(s=>s.mois===b.edit))){ fillForm(null); return; }
-  fillForm(b.edit); document.getElementById("fMois").value=b.mois; document.getElementById("fVerse").value=b.verse;
-  document.querySelectorAll("#fLignes input").forEach(i=>{ if(b.v[i.dataset.id]!=null) i.value=b.v[i.dataset.id]; });
+  fillForm(b.edit); document.getElementById("fMois").value=b.mois; if(b.date) document.getElementById("fDate").value=b.date;
+  document.querySelectorAll("#fLignes [data-id]").forEach(i=>{ if(b.v[i.dataset.id]!=null) i.value=b.v[i.dataset.id]; });
+  document.querySelectorAll("#fLignes [data-vid]").forEach(i=>{ if((b.w||{})[i.dataset.vid]!=null) i.value=b.w[i.dataset.vid]; }); totalVerse();
   document.getElementById("fMsg").textContent="Saisie en cours, pas encore enregistrée.";
 }
 document.getElementById("fSave").onclick=()=>{
   const mois=document.getElementById("fMois").value; if(!mois){ document.getElementById("fMsg").textContent="Choisis un mois."; return; }
-  const v={}; document.querySelectorAll("#fLignes input").forEach(i=>v[i.dataset.id]=parseFloat(i.value)||0);
-  const rec={mois,verse:parseFloat(document.getElementById("fVerse").value)||0,v};
+  const v={}; document.querySelectorAll("#fLignes [data-id]").forEach(i=>v[i.dataset.id]=parseFloat(i.value)||0);
+  const date=document.getElementById("fDate").value||dateValeurs({mois}), total=totalVerse(), champs=[...document.querySelectorAll("#fLignes [data-vid]")];
+  if(!editMois&&champs.every(i=>!parseFloat(i.value))&&!confirm("Aucun montant investi ce mois-ci ?")) return;
+  // un montant modifié remplace les mouvements de la ligne pour ce mois ; sinon on garde les dates exactes déjà connues
+  champs.forEach(i=>{ const id=i.dataset.vid, m=parseFloat(i.value)||0; if(m===fluxMois(id,mois)) return;
+    D.flux=D.flux.filter(f=>!(f.l===id&&f.d.startsWith(mois))); if(m) D.flux.push({d:date.startsWith(mois)?date:mois+"-15",l:id,m}); });
+  const avant=D.saisies.find(s=>s.mois===mois), rec={mois,date,verse:total||(avant&&avant.verse)||0,v};
   D.saisies=D.saisies.filter(s=>s.mois!==mois && s.mois!==editMois); D.saisies.push(rec); jeterBrouillon(); save();
   renderAll(); fillForm(null); document.getElementById("fMsg").innerHTML=`<span class="ok">✓ ${ymLab(mois)} enregistré.</span>`;
 };
@@ -843,7 +922,7 @@ function renderHyp(){
      <td><button class="btn small" data-ldel="${j}">✕</button></td></tr>`).join("");
   lt.querySelectorAll("input,select").forEach(i=>i.onchange=()=>{ const l=D.lignes[+i.dataset.j]; l[i.dataset.f]= i.type==="checkbox"?i.checked:i.dataset.f==="rdt"?(i.value===""?null:parseFloat(i.value)):i.type==="number"?(parseFloat(i.value)||0):i.value; save(); renderAll(); });
   lt.querySelectorAll("[data-ldel]").forEach(b=>b.onclick=()=>{ const l=D.lignes[+b.dataset.ldel];
-    if(confirm(`Supprimer la ligne « ${l.nom} » ? Ses valeurs passées ne seront plus comptées.`)){ D.lignes.splice(+b.dataset.ldel,1); save(); renderAll(); } });
+    if(confirm(`Supprimer la ligne « ${l.nom} » ? Ses valeurs passées ne seront plus comptées.`)){ D.lignes.splice(+b.dataset.ldel,1); D.flux=D.flux.filter(f=>f.l!==l.id); save(); renderAll(); } });
 }
 document.getElementById("planAdd").onclick=()=>{ D.plan.push({s:"Nouveau support",m:0}); save(); renderAll(); };
 document.getElementById("ligneAdd").onclick=()=>{ D.lignes.push({id:"l"+Date.now(),nom:"Nouvelle ligne",poche:"Actions monde",profil:"MSCI ACWI",impot:31.4,rdt:null,inclus:true}); save(); renderAll(); };
@@ -872,7 +951,7 @@ document.getElementById("nav").onclick=e=>{ const b=e.target.closest("button"); 
   document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x===b));
   document.querySelectorAll("main section").forEach(s=>s.classList.toggle("on",s.id===b.dataset.s));
   renderAll(); };
-function renderAll(){ if(!D) return; renderBord(); renderGains(); renderHisto(); renderAlloc(); renderExpo(); renderHyp(); renderData(); }
+function renderAll(){ if(!D) return; renderBord(); renderGains(); renderRendement(); renderHisto(); renderAlloc(); renderExpo(); renderHyp(); renderData(); }
 let largeur=innerWidth;
 addEventListener("resize",()=>{ if(innerWidth===largeur) return; largeur=innerWidth; clearTimeout(window._rt); window._rt=setTimeout(renderAll,150); });
 function afficherTout(){ document.body.classList.toggle("vide",!D); if(D){ renderAll(); preparerForm(); } renderSync(); }
