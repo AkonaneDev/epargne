@@ -256,7 +256,7 @@ details summary{cursor:pointer;color:var(--ink2);font-size:13px}
   <div class="card">
     <h2>Détail et alertes</h2>
     <div class="scroll"><table id="allocTable" class="cards"></table></div>
-    <p class="note" style="margin-top:10px">Règles rappel : Bitcoin ≤ 2 % (rééquilibrer au-delà de 4 %) · SCPI plafonnée à 20–25 % · Petites capitalisations ≈ 5–8 % · Matières premières : à vendre (cible 0 %).</p>
+    <p class="note" style="margin-top:10px">Règles rappel : crypto ≤ 2 % (rééquilibrer au-delà de 4 %) · SCPI plafonnée à 20–25 % · Petites capitalisations ≈ 5–8 % · Matières premières : à vendre (cible 0 %).</p>
   </div>
 </section>
 
@@ -336,6 +336,7 @@ details summary{cursor:pointer;color:var(--ink2);font-size:13px}
       <button class="btn" id="csv">Exporter l'historique (.csv pour Excel)</button>
     </div>
     <p class="note" id="lastExp" style="margin-top:10px"></p>
+    <p class="note" id="version"></p>
   </div>
   <div class="card">
     <h2>Composition des fonds (avancé)</h2>
@@ -357,7 +358,7 @@ details summary{cursor:pointer;color:var(--ink2);font-size:13px}
       <b>Trajectoire</b> : chaque mois, capital × (1 + rendement)^(1/12) + versement. Rendement d'accumulation, puis rendement prudent les 10 dernières années. Le versement augmente chaque janvier comme le salaire.<br>
       <b>Trajectoire cible</b> : versement de départ constant (puis indexé) qui permet d'atteindre exactement le capital nécessaire.<br>
       <b>Gains</b> : gain brut mensuel = capital × taux de retrait ÷ 12 (pour la SCPI : capital × taux de loyers versés ÷ 12) ; gain net = gain brut × (1 − impôt de la ligne).<br>
-      <b>Impôt par ligne (règles 2026)</b> : PEA de plus de 5 ans et PEE 18,6 % ; compte-titres, or et Bitcoin 31,4 % ; assurance-vie de plus de 8 ans 24,7 % avant abattement ; SCPI 30 % sur les loyers, taux prudent (Corum Origin : ≈ 20 % déjà prélevés à l'étranger au 1er trimestre 2026).<br>
+      <b>Impôt par ligne (règles 2026)</b> : PEA de plus de 5 ans et PEE 18,6 % ; compte-titres, or et crypto 31,4 % ; assurance-vie de plus de 8 ans 24,7 % avant abattement ; SCPI 30 % sur les loyers, taux prudent (Corum Origin : ≈ 20 % déjà prélevés à l'étranger au 1er trimestre 2026).<br>
       Ce sont des moyennes : la Bourse ne monte pas en ligne droite. Être 10–20 % sous la cible après une mauvaise année n'est pas alarmant ; c'est la tendance sur 3–5 ans qui compte.
     </div></details>
   </div>
@@ -376,8 +377,9 @@ details summary{cursor:pointer;color:var(--ink2);font-size:13px}
 
 <script>
 "use strict";
+const VERSION = "28/12/2026 – 4";
 const KEY = "epargne_v1", BROUILLON = "epargne_brouillon";
-const POCHES = ["Actions monde","Petites capitalisations","SCPI","Or","Bitcoin","Obligations, fonds euros & monétaire","Matières premières","Épargne de précaution"];
+const POCHES = ["Actions monde","Petites capitalisations","SCPI","Or","Crypto","Obligations, fonds euros & monétaire","Matières premières","Épargne de précaution"];
 /* valeurs d'exemple : les vraies sont dans le fichier de données, jamais dans ce code */
 const HYP_DEF = {
   salaire:2000, anneeRef:new Date().getFullYear(), croissSal:1.5, inflation:2, cible:80, txRempl:50,
@@ -419,16 +421,17 @@ const PROFILS_DEF = {
   "SCPI Corum Origin": { pays:{"528":28,"380":15,"372":12,"724":9,"246":8,"056":8,"250":7,"276":5,"440":2,"705":2,"620":2,"233":1,"428":1}, ent:{} },
   "Or physique": { pays:{"_or":100}, ent:{} },
   "Bitcoin": { pays:{"_btc":100}, ent:{} },
+  "Ethereum": { pays:{"_eth":100}, ent:{} },
   "Matières premières": { pays:{"_mp":100}, ent:{} },
   "Monétaire / fonds euros": { pays:{"_mon":100}, ent:{} }
 };
-const PROFIL_PAR_POCHE = {"Actions monde":"MSCI ACWI","Petites capitalisations":"Petites cap. France","SCPI":"SCPI Corum Origin","Or":"Or physique","Bitcoin":"Bitcoin",
+const PROFIL_PAR_POCHE = {"Actions monde":"MSCI ACWI","Petites capitalisations":"Petites cap. France","SCPI":"SCPI Corum Origin","Or":"Or physique","Crypto":"Bitcoin",
   "Obligations, fonds euros & monétaire":"Monétaire / fonds euros","Matières premières":"Matières premières","Épargne de précaution":"Monétaire / fonds euros"};
 const PAYS = {"840":"États-Unis","392":"Japon","826":"Royaume-Uni","124":"Canada","156":"Chine","250":"France","756":"Suisse","276":"Allemagne","158":"Taïwan",
   "356":"Inde","036":"Australie","528":"Pays-Bas","410":"Corée du Sud","752":"Suède","208":"Danemark","380":"Italie","724":"Espagne","076":"Brésil",
   "682":"Arabie saoudite","710":"Afrique du Sud","344":"Hong Kong","702":"Singapour","578":"Norvège","376":"Israël","056":"Belgique","246":"Finlande",
   "372":"Irlande","616":"Pologne","620":"Portugal","484":"Mexique","440":"Lituanie","705":"Slovénie","233":"Estonie","428":"Lettonie","784":"Émirats arabes unis","764":"Thaïlande","040":"Autriche","360":"Indonésie","458":"Malaisie","554":"Nouvelle-Zélande","300":"Grèce","autres":"Autres pays",
-  "_or":"Or (sans pays)","_btc":"Bitcoin (sans pays)","_mp":"Matières premières (sans pays)","_mon":"Monétaire zone euro"};
+  "_or":"Or (sans pays)","_btc":"Bitcoin (sans pays)","_eth":"Ethereum (sans pays)","_mp":"Matières premières (sans pays)","_mon":"Monétaire zone euro"};
 
 /* D = données ; META = suivi de la synchro (rev : version Dropbox connue, dirty : modifs à envoyer, n : compteur de modifs) */
 let D=null, META={rev:null,dirty:false,n:0};
@@ -447,7 +450,11 @@ function migrer(d){
   if(!d.profils) d.profils=JSON.parse(JSON.stringify(PROFILS_DEF));
   // remplace les anciennes compositions approximatives, seulement si elles n'ont pas été modifiées à la main
   for(const k in ANCIENS) if(d.profils[k] && hash(JSON.stringify(d.profils[k]))===ANCIENS[k]) d.profils[k]=JSON.parse(JSON.stringify(PROFILS_DEF[k]));
+  // l'ancienne poche « Bitcoin » devient « Crypto »
+  if("Bitcoin" in d.cibles){ d.cibles.Crypto=(+d.cibles.Crypto||0)+(+d.cibles.Bitcoin||0); delete d.cibles.Bitcoin; }
+  if(!d.profils.Ethereum) d.profils.Ethereum=JSON.parse(JSON.stringify(PROFILS_DEF.Ethereum));
   d.lignes.forEach(l=>{
+    if(l.poche==="Bitcoin") l.poche="Crypto";
     if(!l.profil) l.profil=profilParNom(l)||PROFIL_PAR_POCHE[l.poche]||"MSCI ACWI";
     // SCPI : on vit des loyers (taux de distribution), on ne vend pas de parts
     if(l.rdt===undefined){ l.rdt = l.poche==="SCPI" ? 6 : null; if(l.poche==="SCPI" && l.impot===10) l.impot=30; }
@@ -676,17 +683,18 @@ function bilanFlux(fl,fin,v){
   const debut=fl.reduce((d,f)=>f.d<d?f.d:d,fin), long=Date.parse(fin)-Date.parse(debut)>=365*864e5;
   return {verse,repris,v,gain,abs:verse?gain/verse:null,an:long&&verse?tri(fl,fin,v):null,debut,est:fl.some(f=>f.e)}; }
 function renderRendement(){
+  const estPrec=l=>l.poche==="Épargne de précaution"||!l.inclus;
   const last=sorted().at(-1), fin=dateValeurs(last), F=D.flux.filter(f=>f.d<=fin), jour=d=>new Date(d+"T12:00").toLocaleDateString("fr-FR");
   const val=l=>+last.v[l.id]||0, de=id=>F.filter(f=>f.l===id);
-  const avec=D.lignes.filter(l=>l.inclus&&de(l.id).length).map(l=>({n:l.nom,...bilanFlux(de(l.id),fin,val(l))})).sort((a,b)=>b.v-a.v);
-  const sans=D.lignes.filter(l=>l.inclus&&!de(l.id).length&&val(l)>0), vendu=de("vendu");
-  const ids=new Set(D.lignes.filter(l=>l.inclus).map(l=>l.id).concat("vendu")), tous=F.filter(f=>ids.has(f.l));
+  const avec=D.lignes.filter(l=>!estPrec(l)&&de(l.id).length).map(l=>({n:l.nom,...bilanFlux(de(l.id),fin,val(l))})).sort((a,b)=>b.v-a.v);
+  const sans=D.lignes.filter(l=>!estPrec(l)&&!de(l.id).length&&val(l)>0), vendu=de("vendu");
+  const ids=new Set(D.lignes.filter(l=>!estPrec(l)).map(l=>l.id).concat("vendu")), tous=F.filter(f=>ids.has(f.l));
   document.getElementById("rHint").textContent=`Valeurs au ${jour(fin)}. Avant impôt.`;
   const T=document.getElementById("rTiles"), tb=document.getElementById("rTable"), note=document.getElementById("rNote");
   if(!avec.length){ T.innerHTML=""; tb.innerHTML=""; note.textContent="Aucun versement connu pour l'instant : importe ton historique ci-dessous, ou indique le montant investi à chaque saisie mensuelle."; return; }
   const inv=bilanFlux(tous,fin,avec.reduce((t,r)=>t+r.v,0));
   // épargne de précaution : comptée comme versée dès le départ, à 0 % (sans elle, pas d'investissement)
-  const prec=D.lignes.filter(l=>!l.inclus&&val(l)>0), fPrec=prec.map(l=>({d:inv.debut,l:l.id,m:val(l)}));
+  const prec=D.lignes.filter(estPrec), fPrec=prec.map(l=>({d:inv.debut,l:l.id,m:val(l)}));
   const tot=prec.length?bilanFlux(tous.concat(fPrec),fin,inv.v+fPrec.reduce((t,f)=>t+f.m,0)):inv, sg=(v,f)=>v==null?"—":(v>=0?"+":"")+f(v), pc=v=>fmtP(v);
   T.innerHTML=[["Total versé",fmtE(tot.verse),`depuis le ${jour(tot.debut)}`],["Gain",sg(tot.gain,fmtE),`valeur ${fmtE(tot.v)}`+(tot.repris?` · ${fmtE(tot.repris)} récupérés`:"")],
     ["Rendement absolu",sg(tot.abs,pc),prec.length?`hors précaution : ${sg(inv.abs,pc)}`:"depuis le début"],["Rendement annuel",(tot.est&&tot.an!=null?"≈ ":"")+sg(tot.an,pc),prec.length?`hors précaution : ${sg(inv.an,pc)}`:"par an, en moyenne"]]
@@ -698,9 +706,14 @@ function renderRendement(){
 }
 document.getElementById("impH").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(), msg=document.getElementById("rMsg");
   r.onload=()=>{ let h; try{ h=JSON.parse(r.result); if(h.type!=="historique-epargne"||!Array.isArray(h.lignes)||!Array.isArray(h.flux)||!h.flux.every(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.d)&&Number.isFinite(x.m)&&h.lignes.includes(x.l))) throw 0; }catch(_){ msg.textContent="Ce n'est pas un fichier d'historique valide."; return; }
+    const ajout=(h.ajouter||[]).filter(l=>l&&l.id&&l.nom&&POCHES.includes(l.poche)&&!D.lignes.some(x=>x.id===l.id));
+    if(ajout.length&&!confirm("Ajouter aussi : "+ajout.map(l=>l.nom).join(", ")+" ?")) return;
+    D.lignes.push(...ajout);
     const inconnues=h.lignes.filter(id=>id!=="vendu"&&!D.lignes.some(l=>l.id===id));
     D.flux=D.flux.filter(x=>!(h.lignes.includes(x.l)&&(!h.jusquau||x.d<=h.jusquau))).concat(h.flux.filter(x=>!inconnues.includes(x.l)));
     for(const [m,d] of Object.entries(h.dates||{})){ const s=D.saisies.find(x=>x.mois===m); if(s&&!s.date) s.date=d; }
+    for(const [m,v] of Object.entries(h.valeurs||{})){ const s=D.saisies.find(x=>x.mois===m); if(s) for(const id in v) if(!(+s.v[id])) s.v[id]=+v[id]||0; } // sans écraser une valeur déjà saisie
+    migrer(D);
     save(); renderAll(); preparerForm(); msg.innerHTML=`<span class="ok">✓ ${h.flux.length} mouvements importés.</span>`+(inconnues.length?` ${inconnues.length} ligne(s) inconnue(s) ignorée(s).`:""); };
   r.readAsText(f); e.target.value=""; };
 
@@ -714,7 +727,7 @@ function fillForm(mois){
   document.getElementById("fMois").value=next;
   document.getElementById("fDate").value = mois ? dateValeurs(src) : aujourdhui();
   document.getElementById("fLignes").innerHTML = D.lignes.map(l=>
-    `<div class="lf">${esc(l.nom)}<div><label>Valeur (€)<input type="number" step="0.01" data-id="${l.id}" value="${src&&src.v[l.id]!=null?src.v[l.id]:0}"></label>${l.inclus?`<label>Investi ce mois (€)<input type="number" step="0.01" data-vid="${l.id}" placeholder="0"></label>`:""}</div></div>`).join("");
+    `<div class="lf">${esc(l.nom)}<div><label>Valeur (€)<input type="number" step="0.01" data-id="${l.id}" value="${src&&src.v[l.id]!=null?src.v[l.id]:0}"></label>${l.poche!=="Épargne de précaution"&&l.inclus?`<label>Investi ce mois (€)<input type="number" step="0.01" data-vid="${l.id}" placeholder="0"></label>`:""}</div></div>`).join("");
   remplirVerse();
   document.getElementById("fMsg").textContent="";
 }
@@ -786,10 +799,10 @@ function renderAlloc(){
       showTip(e,`<div class="t">${esc(r.p)}</div><div class="r"><span>Montant</span><b>${fmtE(r.v)}</b></div><div class="r"><span>Part</span><b>${fmtP(r.pct)}</b></div><div class="r"><span>Cible</span><b>${fmtP(r.c,0)} (${fmtE(r.c*tot)})</b></div>`); });
     el.addEventListener("pointerleave",souris(hideTip)); });
   const alerte=r=>{
-    if(r.p==="Bitcoin"&&r.pct>0.04) return ["var(--crit)","Au-dessus de 4 % : rééquilibrer"];
+    if(r.p==="Crypto"&&r.pct>0.04) return ["var(--crit)","Au-dessus de 4 % : rééquilibrer"];
     if(r.p==="SCPI"&&r.pct>0.25) return ["var(--crit)","Au-dessus de 25 % : loyers vers le PEA"];
     if(r.p==="Petites capitalisations"&&r.pct>0.08) return ["var(--warn)","Au-dessus de 8 % : pause des versements"];
-    if(r.p==="Matières premières"&&r.v>0) return ["var(--warn)","À vendre quand la ligne revient à 0 % de gain"];
+    if(r.p==="Matières premières"&&r.v>0) return ["var(--warn)","À vendre (cible 0 %)"];
     if(Math.abs(r.pct-r.c)<=0.05) return ["var(--good)","OK"];
     return ["var(--warn)", r.pct<r.c?"Sous la cible : orienter les versements ici":"Au-dessus de la cible"];
   };
@@ -947,6 +960,7 @@ document.getElementById("profilsSave").onclick=()=>{ const m=document.getElement
   catch(_){ m.textContent="Erreur : le texte n'est pas un JSON valide."; } };
 document.getElementById("profilsReset").onclick=()=>{ if(confirm("Revenir aux compositions d'origine ?")){ D.profils=JSON.parse(JSON.stringify(PROFILS_DEF)); save(); renderAll(); } };
 function renderData(){ const ta=document.getElementById("profilsTxt"); if(document.activeElement!==ta) ta.value=JSON.stringify(D.profils,null,1);
+  document.getElementById("version").textContent="Version de la page : "+VERSION;
   document.getElementById("lastExp").textContent = D.lastExport ? "Dernière sauvegarde exportée : "+new Date(D.lastExport).toLocaleDateString("fr-FR") : "Aucune sauvegarde exportée pour l'instant."; }
 
 /* ---------- navigation ---------- */
