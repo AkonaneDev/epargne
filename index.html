@@ -264,7 +264,7 @@ details summary{cursor:pointer;color:var(--ink2);font-size:13px}
   <div class="card">
     <h2>Détail et alertes</h2>
     <div class="scroll"><table id="allocTable" class="cards"></table></div>
-    <p class="note" style="margin-top:10px">Règles rappel : crypto ≤ 2 % (rééquilibrer au-delà de 4 %) · SCPI plafonnée à 20–25 % · Petites capitalisations ≈ 5–8 % · Matières premières : à vendre (cible 0 %).</p>
+    <p class="note" style="margin-top:10px">Règles rappel : crypto ≤ 2 % (rééquilibrer au-delà de 4 %) · SCPI plafonnée à 20–25 % · Petites capitalisations ≈ 5–8 % · Matières premières : plus de versements.</p>
   </div>
 </section>
 
@@ -407,7 +407,7 @@ details summary{cursor:pointer;color:var(--ink2);font-size:13px}
 
 <script>
 "use strict";
-const VERSION = "28/12/2026 – 6";
+const VERSION = "28/12/2026 – 7";
 const KEY = "epargne_v1", BROUILLON = "epargne_brouillon";
 const POCHES = ["Actions monde","Petites capitalisations","SCPI","Or","Crypto","Obligations, fonds euros & monétaire","Matières premières","Épargne de précaution"];
 /* valeurs d'exemple : les vraies sont dans le fichier de données, jamais dans ce code */
@@ -752,13 +752,17 @@ document.getElementById("impH").onchange=e=>{ const f=e.target.files[0]; if(!f) 
   r.onload=()=>{ let h; try{ h=JSON.parse(r.result); if(h.type!=="historique-epargne"||!Array.isArray(h.lignes)||!Array.isArray(h.flux)||!h.flux.every(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.d)&&Number.isFinite(x.m)&&h.lignes.includes(x.l))) throw 0; }catch(_){ msg.textContent="Ce n'est pas un fichier d'historique valide."; return; }
     const ajout=(h.ajouter||[]).filter(l=>l&&l.id&&l.nom&&POCHES.includes(l.poche)&&!D.lignes.some(x=>x.id===l.id));
     if(ajout.length&&!confirm("Ajouter aussi : "+ajout.map(l=>l.nom).join(", ")+" ?")) return;
+    const nPlan=Array.isArray(h.plan)&&h.plan.length&&h.plan.every(r=>r&&typeof r.s==="string"&&Number.isFinite(r.m)&&r.m>=0)?h.plan.map(r=>({s:r.s,m:r.m})):null;
+    const nCib=h.cibles&&typeof h.cibles==="object"&&Object.entries(h.cibles).every(([k,v])=>POCHES.includes(k)&&Number.isFinite(v)&&v>=0)?{...h.cibles}:null;
+    if((nPlan||nCib)&&!confirm("Remplacer ton plan de versements et tes cibles de répartition par ceux du fichier ?")) return;
+    if(nPlan) D.plan=nPlan; if(nCib) D.cibles=nCib;
     D.lignes.push(...ajout);
     const inconnues=h.lignes.filter(id=>id!=="vendu"&&!D.lignes.some(l=>l.id===id));
     D.flux=D.flux.filter(x=>!(h.lignes.includes(x.l)&&(!h.jusquau||x.d<=h.jusquau))).concat(h.flux.filter(x=>!inconnues.includes(x.l)));
     for(const [m,d] of Object.entries(h.dates||{})){ const s=D.saisies.find(x=>x.mois===m); if(s&&!s.date) s.date=d; }
     for(const [m,v] of Object.entries(h.valeurs||{})){ const s=D.saisies.find(x=>x.mois===m); if(s) for(const id in v) if(!(+s.v[id])||(h.remplacerValeurs||[]).includes(id)) s.v[id]=+v[id]||0; } // sans écraser une valeur déjà saisie, sauf demande explicite du fichier
     migrer(D);
-    save(); renderAll(); preparerForm(); msg.innerHTML=`<span class="ok">✓ ${h.flux.length} mouvements importés.</span>`+(inconnues.length?` ${inconnues.length} ligne(s) inconnue(s) ignorée(s).`:""); };
+    save(); renderAll(); preparerForm(); msg.innerHTML=`<span class="ok">✓ ${[nPlan||nCib?"Plan et cibles mis à jour.":"",h.flux.length||!(nPlan||nCib)?h.flux.length+" mouvements importés.":""].filter(Boolean).join(" ")}</span>`+(inconnues.length?` ${inconnues.length} ligne(s) inconnue(s) ignorée(s).`:""); };
   r.readAsText(f); e.target.value=""; };
 
 /* ---------- saisie ---------- */
@@ -846,7 +850,7 @@ function renderAlloc(){
     if(r.p==="Crypto"&&r.pct>0.04) return ["var(--crit)","Au-dessus de 4 % : rééquilibrer"];
     if(r.p==="SCPI"&&r.pct>0.25) return ["var(--crit)","Au-dessus de 25 % : loyers vers le PEA"];
     if(r.p==="Petites capitalisations"&&r.pct>0.08) return ["var(--warn)","Au-dessus de 8 % : pause des versements"];
-    if(r.p==="Matières premières"&&r.v>0) return ["var(--warn)","À vendre (cible 0 %)"];
+    if(r.p==="Matières premières"&&r.v>0) return ["var(--good)","Conservé, plus de versements"];
     if(Math.abs(r.pct-r.c)<=0.05) return ["var(--good)","OK"];
     return ["var(--warn)", r.pct<r.c?"Sous la cible : orienter les versements ici":"Au-dessus de la cible"];
   };
