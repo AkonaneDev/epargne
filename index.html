@@ -30,7 +30,8 @@
 body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--page);color:var(--ink)}
 header{padding:20px 24px 0;max-width:1200px;margin:0 auto}
 h1{font-size:22px;margin:0}
-.marque{display:flex;align-items:center;gap:10px;margin:0 0 6px}
+.marque{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:0 0 12px}
+.marque .etatSync{margin-left:8px}
 .marque svg{width:34px;height:34px;flex:none}
 .sub{color:var(--ink2);margin:0 0 14px}
 nav{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--grid)}
@@ -116,7 +117,6 @@ svg{max-width:100%;touch-action:pan-y}
 [hidden]{display:none!important}
 body.vide #nav,body.vide main>section{display:none}
 body:not(.vide) #accueil{display:none}
-header .etatSync{display:block;margin:0 0 10px}
 dialog{max-width:460px;border:1px solid var(--ring);border-radius:12px;background:var(--surface);color:var(--ink);padding:18px}
 dialog::backdrop{background:rgba(0,0,0,.5)}
 details summary{cursor:pointer;color:var(--ink2);font-size:13px}
@@ -124,8 +124,7 @@ details summary{cursor:pointer;color:var(--ink2);font-size:13px}
 </head>
 <body>
 <header>
-  <div class="marque"><svg viewBox="222 202 580 580" role="img" aria-label="Akonane"><g fill="none" stroke="currentColor" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"><polyline points="252,752 512,232 772,752"/><circle cx="512" cy="640" r="82"/></g></svg><h1>Épargne</h1></div>
-  <div class="etatSync"></div>
+  <div class="marque"><svg viewBox="222 202 580 580" role="img" aria-label="Akonane"><g fill="none" stroke="currentColor" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"><polyline points="252,752 512,232 772,752"/><circle cx="512" cy="640" r="82"/></g></svg><h1>Épargne</h1><div class="etatSync"></div></div>
   <nav id="nav">
     <button data-s="bord" class="on">Tableau de bord</button>
     <button data-s="gains">Gains</button>
@@ -407,7 +406,7 @@ details summary{cursor:pointer;color:var(--ink2);font-size:13px}
 
 <script>
 "use strict";
-const VERSION = "28/12/2026 – 7";
+const VERSION = "28/12/2026 – 8";
 const KEY = "epargne_v1", BROUILLON = "epargne_brouillon";
 const POCHES = ["Actions monde","Petites capitalisations","SCPI","Or","Crypto","Obligations, fonds euros & monétaire","Matières premières","Épargne de précaution"];
 /* valeurs d'exemple : les vraies sont dans le fichier de données, jamais dans ce code */
@@ -484,6 +483,9 @@ function migrer(d){
   for(const k in ANCIENS) if(d.profils[k] && hash(JSON.stringify(d.profils[k]))===ANCIENS[k]) d.profils[k]=JSON.parse(JSON.stringify(PROFILS_DEF[k]));
   // l'ancienne poche « Bitcoin » devient « Crypto »
   if("Bitcoin" in d.cibles){ d.cibles.Crypto=(+d.cibles.Crypto||0)+(+d.cibles.Bitcoin||0); delete d.cibles.Bitcoin; }
+  // anciennes cibles d'origine, jamais modifiées à la main : remplacées par celles du plan actuel
+  if(["Actions monde","Petites capitalisations","SCPI","Or","Crypto","Obligations, fonds euros & monétaire","Matières premières"].map(p=>+d.cibles[p]||0).join()==="66,7,20,5,2,0,0")
+    d.cibles={"Actions monde":64,"Petites capitalisations":0,"SCPI":25,"Or":4,"Crypto":0,"Obligations, fonds euros & monétaire":7,"Matières premières":0};
   if(!d.profils.Ethereum) d.profils.Ethereum=JSON.parse(JSON.stringify(PROFILS_DEF.Ethereum));
   d.lignes.forEach(l=>{
     if(l.poche==="Bitcoin") l.poche="Crypto";
