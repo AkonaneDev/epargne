@@ -6,14 +6,14 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self' https://api.dropboxapi.com https://content.dropboxapi.com; base-uri 'none'; form-action 'none'">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23257de0'/%3E%3Cpath d='M6 23l7-8 5 4 8-10' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
-<title>Suivi d'épargne — indépendance financière</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='140 120 744 744'%3E%3Crect x='140' y='120' width='744' height='744' rx='150' fill='%230F1115'/%3E%3Cg fill='none' stroke='%23F4F1EA' stroke-width='52' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='252,752 512,232 772,752'/%3E%3Ccircle cx='512' cy='640' r='82'/%3E%3C/g%3E%3C/svg%3E">
+<title>Épargne</title>
 <style>
 :root{
   color-scheme: light;
   --page:#f9f9f9; --surface:#ffffff; --ink:#191919; --ink2:#666666;
   --grid:#e7e7e7; --axis:#c2c2c2; --ring:rgba(11,11,11,0.10);
-  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s7:#6a4ce2;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s7:#6a4ce2;
   --good:#0aac23; --warn:#fbb315; --crit:#dc3c3d; --goodText:#006c10;
   --accent:#257de0;
 }
@@ -22,14 +22,16 @@
     color-scheme: dark;
     --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c;
     --grid:#303030; --axis:#474747; --ring:rgba(255,255,255,0.10);
-    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s7:#9887ef;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s7:#9887ef;
     --goodText:#53c556; --accent:#338ced;
   }
 }
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--page);color:var(--ink)}
 header{padding:20px 24px 0;max-width:1200px;margin:0 auto}
-h1{font-size:22px;margin:0 0 4px}
+h1{font-size:22px;margin:0}
+.marque{display:flex;align-items:center;gap:10px;margin:0 0 6px}
+.marque svg{width:34px;height:34px;flex:none}
 .sub{color:var(--ink2);margin:0 0 14px}
 nav{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--grid)}
 nav button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 14px;font:inherit;color:var(--ink2);cursor:pointer}
@@ -122,7 +124,7 @@ details summary{cursor:pointer;color:var(--ink2);font-size:13px}
 </head>
 <body>
 <header>
-  <h1>Suivi d'épargne — indépendance financière</h1>
+  <div class="marque"><svg viewBox="222 202 580 580" role="img" aria-label="Akonane"><g fill="none" stroke="currentColor" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"><polyline points="252,752 512,232 772,752"/><circle cx="512" cy="640" r="82"/></g></svg><h1>Épargne</h1></div>
   <div class="etatSync"></div>
   <nav id="nav">
     <button data-s="bord" class="on">Tableau de bord</button>
@@ -130,6 +132,7 @@ details summary{cursor:pointer;color:var(--ink2);font-size:13px}
     <button data-s="rendement">Rendement</button>
     <button data-s="saisie">Saisie mensuelle</button>
     <button data-s="repart">Répartition</button>
+    <button data-s="evol">Évolution</button>
     <button data-s="expo">Exposition</button>
     <button data-s="hyp">Hypothèses &amp; plan</button>
     <button data-s="data">Données</button>
@@ -158,7 +161,7 @@ details summary{cursor:pointer;color:var(--ink2);font-size:13px}
   <div class="card">
     <div class="row" style="justify-content:space-between">
       <div><h2>Trajectoire du capital investi</h2>
-      <p class="hint" style="margin:0">Capital hors épargne de précaution, en euros courants. Les courbes cibles partent de ta première saisie.</p></div>
+      <p class="hint" style="margin:0">Épargne de précaution comprise (constante, à 0 %), en euros courants. Les courbes cibles partent de ta première saisie.</p></div>
       <div class="seg" id="horizon">
         <button data-h="60">5 ans</button><button data-h="120" class="on">10 ans</button><button data-h="s2"></button><button data-h="s1"></button>
       </div>
@@ -197,6 +200,11 @@ details summary{cursor:pointer;color:var(--ink2);font-size:13px}
   <div class="card">
     <h2>Ce que ça deviendra avec ton plan</h2>
     <p class="hint" id="gProjHint"></p>
+    <div class="tiles" id="gAn"></div>
+    <h2>Tes prochains paliers</h2>
+    <table id="gPal" class="cards" style="margin-bottom:8px"></table>
+    <p class="note" style="margin:0 0 18px">Dates calculées avec un rendement régulier. En vrai, la bourse monte et descend : un palier peut arriver un ou deux ans plus tôt ou plus tard.</p>
+    <h2>À plus long terme</h2>
     <table id="gProj" class="cards"></table>
   </div>
 </section>
@@ -250,7 +258,7 @@ details summary{cursor:pointer;color:var(--ink2);font-size:13px}
 <section id="repart">
   <div class="card">
     <h2>Répartition par poche, comparée à ta cible</h2>
-    <p class="hint">Dernière saisie, hors épargne de précaution. Le trait vertical marque la cible.</p>
+    <p class="hint">Dernière saisie, partie placée uniquement (sans l'épargne de précaution). Le trait vertical marque la cible.</p>
     <div id="allocChart"></div>
   </div>
   <div class="card">
@@ -261,6 +269,28 @@ details summary{cursor:pointer;color:var(--ink2);font-size:13px}
 </section>
 
 <!-- EXPOSITION -->
+<section id="evol">
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div><h2>Ton portefeuille, d'aujourd'hui à la retraite</h2>
+      <p class="hint" style="margin:0">Au centre : aujourd'hui. Chaque anneau vers l'extérieur est une étape plus tard.</p></div>
+      <div class="seg" id="evoSeg"><button data-e="1" class="on"></button><button data-e="2"></button></div>
+    </div>
+    <div class="legend" id="evoLeg"></div>
+    <div id="evoChart" style="text-align:center"></div>
+  </div>
+  <div class="card">
+    <h2>Les mêmes chiffres en tableau</h2>
+    <div class="scroll"><table id="evoTable"></table></div>
+    <p class="note" id="evoNote" style="margin-top:10px"></p>
+  </div>
+  <div class="card">
+    <h2>Portefeuille visé à la retraite</h2>
+    <p class="hint">Part de chaque famille une fois à la retraite, hors épargne de précaution. Modifie les chiffres : le graphique suit.</p>
+    <table id="mixTable"></table>
+  </div>
+</section>
+
 <section id="expo">
   <div class="tiles" id="expoTiles"></div>
   <div class="card">
@@ -308,7 +338,7 @@ details summary{cursor:pointer;color:var(--ink2);font-size:13px}
   </div>
   <div class="card">
     <h2>Lignes suivies</h2>
-    <p class="hint">Ajoute une ligne quand tu ouvres un nouveau placement (2ᵉ SCPI, fonds euros…). « Inclus » = compte dans le capital retraite.</p>
+    <p class="hint">Ajoute une ligne quand tu ouvres un nouveau placement (2ᵉ SCPI, fonds euros…). « Inclus » = compte dans le capital retraite. L'épargne de précaution est comptée à part, à 0 %.</p>
     <div class="scroll"><table id="lignesTable" class="cards"></table></div>
     <div class="row" style="margin-top:8px"><button class="btn small" id="ligneAdd">+ Ajouter une ligne</button></div>
   </div>
@@ -377,7 +407,7 @@ details summary{cursor:pointer;color:var(--ink2);font-size:13px}
 
 <script>
 "use strict";
-const VERSION = "28/12/2026 – 5";
+const VERSION = "28/12/2026 – 6";
 const KEY = "epargne_v1", BROUILLON = "epargne_brouillon";
 const POCHES = ["Actions monde","Petites capitalisations","SCPI","Or","Crypto","Obligations, fonds euros & monétaire","Matières premières","Épargne de précaution"];
 /* valeurs d'exemple : les vraies sont dans le fichier de données, jamais dans ce code */
@@ -444,8 +474,10 @@ const impotParNom=l=> l.poche==="Épargne de précaution"?0 : l.poche==="SCPI"?3
 const profilParNom=l=> l.poche!=="Actions monde"?null : /japan|japon/i.test(l.nom)?"MSCI Japan" : /stoxx 50/i.test(l.nom)?"Euro Stoxx 50" : /msci world/i.test(l.nom)?"MSCI World" : null;
 const ANCIENS={"SCPI Corum Origin":-1104397705,"MSCI ACWI":264089906,"MSCI World":618261094,"MSCI Japan":-379286633,"Euro Stoxx 50":-1333145872};
 const hash=t=>{ let h=0; for(const c of t) h=(h*31+c.charCodeAt(0))|0; return h; };
+const MIX_DEF=[48,15,30,5,2]; // portefeuille retraite d'exemple (ordre : FAM), modifiable dans l'onglet Évolution
 function migrer(d){
   d.hyp={...HYP_DEF,...d.hyp};
+  if(!Array.isArray(d.mix)||d.mix.length!==5) d.mix=[...MIX_DEF];
   if(!Array.isArray(d.flux)) d.flux=[];   // mouvements : d date, l ligne, m montant investi (négatif : argent récupéré), e estimé
   if(!d.profils) d.profils=JSON.parse(JSON.stringify(PROFILS_DEF));
   // remplace les anciennes compositions approximatives, seulement si elles n'ont pas été modifiées à la main
@@ -480,8 +512,10 @@ const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 
 /* ---------- calculs ---------- */
 function sorted(){ return [...D.saisies].sort((a,b)=>a.mois<b.mois?-1:1); }
-function totalInclus(s){ return D.lignes.filter(l=>l.inclus).reduce((t,l)=>t+(+s.v[l.id]||0),0); }
-function totalTout(s){ return D.lignes.reduce((t,l)=>t+(+s.v[l.id]||0),0); }
+// épargne de précaution : reconnue à sa poche, que « Inclus » soit coché ou non ; comptée à 0 %
+const estPrec=l=>l.poche==="Épargne de précaution"||!l.inclus;
+const totalPrec=s=>D.lignes.filter(estPrec).reduce((t,l)=>t+(+s.v[l.id]||0),0);
+function totalInclus(s){ return D.lignes.filter(l=>!estPrec(l)).reduce((t,l)=>t+(+s.v[l.id]||0),0); }
 
 function objectifs(){
   const h=D.hyp, p=x=>x/100;
@@ -528,10 +562,12 @@ function compute(){
   const lastI=ymIdx(last.mois), CL=totalInclus(last);
   const pReel=simuler(CL,mPlan,lastI,o.end1,baseYear);
   const r1=versementRequis(CL,o.K1,lastI,o.end1,baseYear), r2=versementRequis(CL,o.K2,lastI,o.end2,baseYear);
+  // les courbes affichées comprennent l'épargne de précaution, constante (0 %)
+  const P=totalPrec(last); [p1,p2,pPlan,pReel].forEach(q=>q.forEach(x=>x.v+=P));
   const at=(path,i)=>{ const x=path.find(q=>q.i===i); return x?x.v:null; };
-  const reel=S.map(s=>({i:ymIdx(s.mois),v:totalInclus(s),mois:s.mois}));
+  const reel=S.map(s=>({i:ymIdx(s.mois),v:totalInclus(s)+totalPrec(s),mois:s.mois}));
   const cumVerse=S.slice(1).reduce((t,s)=>t+(+s.verse||0),0);
-  return {S,o,first,last,startI,lastI,C0,CL,m1,m2,mPlan,p1,p2,pPlan,pReel,r1,r2,at,reel,cumVerse,baseYear};
+  return {S,o,first,last,startI,lastI,C0,CL,P,CT:CL+P,m1,m2,mPlan,p1,p2,pPlan,pReel,r1,r2,at,reel,cumVerse,baseYear};
 }
 
 /* ---------- tableau de bord ---------- */
@@ -546,16 +582,16 @@ function renderBord(){
   const R=compute(), {o}=R;
   const c1=R.at(R.p1,R.lastI), c2=R.at(R.p2,R.lastI);
   const depart={c:"var(--axis)",t:"Point de départ"}, seul=R.S.length<2;
-  const st1=seul?depart:status(R.CL/c1), st2=seul?depart:status(R.CL/c2);
+  const st1=seul?depart:status(R.CL/(c1-R.P)), st2=seul?depart:status(R.CL/(c2-R.P));
   const gains=R.CL-R.C0-R.cumVerse;
   const badge=(st)=>`<span class="badge"><span class="dot" style="background:${st.c}"></span>${st.t}</span>`;
   document.getElementById("tiles").innerHTML = `
-   <div class="tile"><div class="lab">Capital investi · ${ymLab(R.last.mois)}</div><div class="val">${fmtE(R.CL)}</div>
-     <div class="det">+ ${fmtE(totalTout(R.last)-R.CL)} d'épargne de précaution</div></div>
+   <div class="tile"><div class="lab">Capital investi · ${ymLab(R.last.mois)}</div><div class="val">${fmtE(R.CT)}</div>
+     <div class="det">${fmtE(R.CL)} placés + ${fmtE(R.P)} de précaution à 0 %</div></div>
    <div class="tile"><div class="lab">S1 · départ à ${D.hyp.ageS1} ans — cible ce mois-ci</div><div class="val">${fmtE(c1)}</div>
-     <div class="det">${badge(st1)} écart ${R.CL-c1>=0?"+":""}${fmtE(R.CL-c1)}</div></div>
+     <div class="det">${badge(st1)} écart ${R.CT-c1>=0?"+":""}${fmtE(R.CT-c1)}</div></div>
    <div class="tile"><div class="lab">S2 · départ à ${D.hyp.ageS2} ans — cible ce mois-ci</div><div class="val">${fmtE(c2)}</div>
-     <div class="det">${badge(st2)} écart ${R.CL-c2>=0?"+":""}${fmtE(R.CL-c2)}</div></div>
+     <div class="det">${badge(st2)} écart ${R.CT-c2>=0?"+":""}${fmtE(R.CT-c2)}</div></div>
    <div class="tile"><div class="lab">Depuis ta 1re saisie (${ymLab(R.first.mois)})</div><div class="val">${fmtE(R.cumVerse)}</div>
      <div class="det">versés · plus-values ${gains>=0?"+":""}${fmtE(gains)}</div></div>`;
 
@@ -568,7 +604,7 @@ function renderBord(){
     const v1=R.at(R.p1,i), v2=R.at(R.p2,i), vp=R.at(R.pReel,i)??R.at(R.pPlan,i);
     h+=`<tr><td>${a} ans (${D.hyp.anneeNaiss+a})</td><td>${fmtK(v1)}</td><td>${a<=D.hyp.ageS2?fmtK(v2):"—"}</td><td>${fmtK(vp)}</td></tr>`;
   }
-  document.getElementById("jalons").innerHTML=h+`<tr><td colspan="4" class="note" style="text-align:left;white-space:normal">Capital nécessaire : <b>S1 ${fmtK(o.K1)}</b> à ${D.hyp.ageS1} ans · <b>S2 ${fmtK(o.K2)}</b> à ${D.hyp.ageS2} ans (dont pont ${fmtK(o.pont)}).</td></tr>`;
+  document.getElementById("jalons").innerHTML=h+`<tr><td colspan="4" class="note" style="text-align:left;white-space:normal">Capital nécessaire : <b>S1 ${fmtK(o.K1)}</b> à ${D.hyp.ageS1} ans · <b>S2 ${fmtK(o.K2)}</b> à ${D.hyp.ageS2} ans (dont pont ${fmtK(o.pont)}), en plus de ${fmtK(R.P)} de précaution, compris dans le tableau.</td></tr>`;
 
   document.getElementById("besoin").innerHTML=`
    <table>
@@ -652,7 +688,7 @@ document.getElementById("horizon").addEventListener("click",e=>{
 /* ---------- gains ---------- */
 function renderGains(){
   const R=compute(), {o}=R, h=D.hyp, wr=h.tauxRetrait/100, last=R.last;
-  const L=D.lignes.filter(l=>l.inclus&&(+last.v[l.id]||0)>0).map(l=>{ const v=+last.v[l.id], b=v*(l.rdt!=null?l.rdt/100:wr)/12; return {n:l.nom,v,b,loyer:l.rdt!=null,t:+l.impot||0,net:b*(1-(+l.impot||0)/100)}; }).sort((a,b)=>b.v-a.v);
+  const L=D.lignes.filter(l=>!estPrec(l)&&(+last.v[l.id]||0)>0).map(l=>{ const v=+last.v[l.id], b=v*(l.rdt!=null?l.rdt/100:wr)/12; return {n:l.nom,v,b,loyer:l.rdt!=null,t:+l.impot||0,net:b*(1-(+l.impot||0)/100)}; }).sort((a,b)=>b.v-a.v);
   const brut=L.reduce((t,l)=>t+l.b,0), net=L.reduce((t,l)=>t+l.net,0), taux=brut?1-net/brut:0;
   const objs=[{n:`Stratégie 1 · dès ${h.ageS1} ans`,c:o.ecart1},{n:`Stratégie 2 · dès ${h.ageS1} ans`,c:o.ecart2}];
   document.getElementById("gTiles").innerHTML=`
@@ -661,15 +697,24 @@ function renderGains(){
    objs.map(x=>`<div class="tile"><div class="lab">Objectif ${x.n}</div><div class="val">${fmtE(x.c)}<small>/mois net</small></div><div class="det">atteint à ${fmtP(x.c?net/x.c:1)}</div></div>`).join("");
   document.getElementById("gBars").innerHTML=objs.map(x=>{ const p=x.c?net/x.c:1;
     return `<div class="prog"><div class="row" style="justify-content:space-between"><span>${x.n}</span><b>${fmtE(net)} / ${fmtE(x.c)}</b></div><div class="track"><div style="width:${Math.min(100,p*100)}%"></div></div></div>`; }).join("");
-  document.getElementById("gNote").innerHTML=`Ton capital rapporterait en moyenne ${h.rendRetraite.toLocaleString("fr-FR")} % par an une fois à la retraite. On n'en retire que ${h.tauxRetrait.toLocaleString("fr-FR")} % : le reste compense l'inflation. C'est une moyenne, pas un revenu garanti. Chaque tranche de 10 000 € donne ≈ ${fmtE(1e4*wr/12)} brut, soit ≈ ${fmtE(1e4*wr/12*(1-taux))} net par mois. Pour la SCPI, ce sont les loyers qui sont comptés, sans vendre de parts. L'épargne de précaution n'est pas comptée.`;
+  document.getElementById("gNote").innerHTML=`Ton capital rapporterait en moyenne ${h.rendRetraite.toLocaleString("fr-FR")} % par an une fois à la retraite. On n'en retire que ${h.tauxRetrait.toLocaleString("fr-FR")} % : le reste compense l'inflation. C'est une moyenne, pas un revenu garanti. Chaque tranche de 10 000 € donne ≈ ${fmtE(1e4*wr/12)} brut, soit ≈ ${fmtE(1e4*wr/12*(1-taux))} net par mois. Pour la SCPI, ce sont les loyers qui sont comptés, sans vendre de parts. L'épargne de précaution fait partie du capital, mais ne rapporte rien ici (0 %).`;
   const td=(l,v)=>`<td data-l="${l}">${v}</td>`;
   document.getElementById("gTable").innerHTML=`<tr><th>Ligne</th><th>Capital</th><th>Gain brut</th><th>Impôt</th><th>Gain net</th></tr>`+
     L.map(l=>`<tr><td>${esc(l.n)}${l.loyer?" (revenus versés)":""}</td>${td("Capital",fmtE(l.v))}${td("Gain brut",fmtE2(l.b))}${td("Impôt",fmtP(l.t/100))}${td("Gain net",`<b>${fmtE2(l.net)}</b>`)}</tr>`).join("")+
-    `<tr><td><b>Total</b></td>${td("Capital",`<b>${fmtE(R.CL)}</b>`)}${td("Gain brut",`<b>${fmtE2(brut)}</b>`)}${td("Impôt",fmtP(taux))}${td("Gain net",`<b>${fmtE2(net)}</b>`)}</tr>`;
-  document.getElementById("gProjHint").textContent=`Projection avec ${fmtE(R.mPlan)}/mois, en euros courants. Impôt : ${h.impotRetrait} % (hypothèse retraite).`;
+    D.lignes.filter(l=>estPrec(l)&&(+last.v[l.id]||0)>0).map(l=>`<tr><td>${esc(l.nom)} (précaution)</td>${td("Capital",fmtE(+last.v[l.id]))}${td("Gain brut",fmtE2(0))}${td("Impôt","—")}${td("Gain net",`<b>${fmtE2(0)}</b>`)}</tr>`).join("")+
+    `<tr><td><b>Total</b></td>${td("Capital",`<b>${fmtE(R.CT)}</b>`)}${td("Gain brut",`<b>${fmtE2(brut)}</b>`)}${td("Impôt",fmtP(taux))}${td("Gain net",`<b>${fmtE2(net)}</b>`)}</tr>`;
+  document.getElementById("gProjHint").textContent=`Projection avec ${fmtE(R.mPlan)}/mois, en euros courants. Impôt : ${h.impotRetrait} % (hypothèse retraite). Épargne de précaution comprise dans le capital, à 0 %.`;
+  // capital dans un an, puis dates des prochains paliers
+  const i1=R.lastI+12, v1=R.at(R.pReel,i1), verse1=R.mPlan&&v1!=null?Array.from({length:12},(_,k)=>R.mPlan*Math.pow(1+h.croissVers/100,Math.max(0,Math.floor((R.lastI+1+k)/12)-R.baseYear))).reduce((t,m)=>t+m,0):0;
+  const duree=n=>{ const a=Math.floor(n/12), m=n%12; return [a?a+(a>1?" ans":" an"):"",m?m+" mois":""].filter(Boolean).join(" et "); };
+  document.getElementById("gAn").innerHTML=v1==null?"":[["Dans 1 an · "+ymLab(idxYm(i1)),fmtE(v1),`contre ${fmtE(R.CT)} aujourd'hui`],["Dont versements",`+${fmtE(verse1)}`,`${fmtE(R.mPlan)} par mois`],["Dont gains estimés",`+${fmtE(v1-R.CT-verse1)}`,`${h.rendAccu.toLocaleString("fr-FR")} % par an sur la partie placée`]]
+    .map(([a,b,c])=>`<div class="tile"><div class="lab">${a}</div><div class="val">${b}</div><div class="det">${c}</div></div>`).join("");
+  const pal=[10,20,30,40,50,60,70,80,90,100,150,200,250,300,400,500,750,1000,1500,2000].map(x=>x*1e3).filter(x=>x>=5e4&&x>R.CT).slice(0,6);
+  document.getElementById("gPal").innerHTML=`<tr><th>Palier</th><th>Atteint vers</th><th>Dans</th><th>Ton âge</th></tr>`+pal.map(x=>{ const q=R.pReel.find(y=>y.v>=x);
+    return `<tr><td><b>${fmtE(x)}</b></td>${td("Atteint vers",q?`<b>${ymLab(idxYm(q.i))}</b>`:"au-delà du plan")}${td("Dans",q?duree(q.i-R.lastI):"—")}${td("Ton âge",q?`≈ ${Math.floor(q.i/12)-h.anneeNaiss} ans`:"—")}</tr>`; }).join("");
   const ages=[...new Set([40,45,50,55,h.ageS2,h.ageS1])].sort((a,b)=>a-b);
   document.getElementById("gProj").innerHTML=`<tr><th>Âge</th><th>Capital projeté</th><th>Brut / mois</th><th>Net / mois</th><th>Objectif S1</th></tr>`+
-    ages.map(a=>{ const v=R.at(R.pReel,(h.anneeNaiss+a)*12); if(v==null) return ""; const b=v*wr/12, n=b*(1-h.impotRetrait/100);
+    ages.map(a=>{ const v=R.at(R.pReel,(h.anneeNaiss+a)*12); if(v==null) return ""; const b=(v-R.P)*wr/12, n=b*(1-h.impotRetrait/100);
       return `<tr><td>${a} ans (${h.anneeNaiss+a})</td>${td("Capital projeté",fmtK(v))}${td("Brut / mois",fmtE(b))}${td("Net / mois",`<b>${fmtE(n)}</b>`)}${td("Objectif S1",fmtP(o.ecart1?n/o.ecart1:1,0))}</tr>`; }).join("");
 }
 
@@ -683,7 +728,6 @@ function bilanFlux(fl,fin,v){
   const debut=fl.reduce((d,f)=>f.d<d?f.d:d,fin), long=Date.parse(fin)-Date.parse(debut)>=365*864e5;
   return {verse,repris,v,gain,abs:verse?gain/verse:null,an:long&&verse?tri(fl,fin,v):null,debut,est:fl.some(f=>f.e)}; }
 function renderRendement(){
-  const estPrec=l=>l.poche==="Épargne de précaution"||!l.inclus;
   const last=sorted().at(-1), fin=dateValeurs(last), F=D.flux.filter(f=>f.d<=fin), jour=d=>new Date(d+"T12:00").toLocaleDateString("fr-FR");
   const val=l=>+last.v[l.id]||0, de=id=>F.filter(f=>f.l===id);
   const avec=D.lignes.filter(l=>!estPrec(l)&&de(l.id).length).map(l=>({n:l.nom,...bilanFlux(de(l.id),fin,val(l))})).sort((a,b)=>b.v-a.v);
@@ -768,7 +812,7 @@ function renderHisto(){
   let h=`<tr><th>Mois</th><th>Capital investi</th><th>Variation</th><th>Versé</th><th>Précaution</th>`+
     D.lignes.map(l=>`<th title="${esc(l.nom)}">${esc(l.nom.length>18?l.nom.slice(0,17)+"…":l.nom)}</th>`).join("")+`<th></th></tr>`;
   S.forEach((s,j)=>{ const prev=S[j+1]; const t=totalInclus(s), d=prev?t-totalInclus(prev):null;
-    h+=`<tr><td>${ymLab(s.mois)}</td><td><b>${fmtE(t)}</b></td><td>${d==null?"—":(d>=0?"+":"")+fmtE(d)}</td><td>${fmtE(s.verse)}</td><td>${fmtE(totalTout(s)-t)}</td>`+
+    h+=`<tr><td>${ymLab(s.mois)}</td><td><b>${fmtE(t)}</b></td><td>${d==null?"—":(d>=0?"+":"")+fmtE(d)}</td><td>${fmtE(s.verse)}</td><td>${fmtE(totalPrec(s))}</td>`+
       D.lignes.map(l=>`<td>${fmtE(s.v[l.id]||0)}</td>`).join("")+
       `<td><button class="btn small" data-edit="${s.mois}">Modifier</button> <button class="btn small" data-del="${s.mois}">Suppr.</button></td></tr>`; });
   const tb=document.getElementById("histo"); tb.innerHTML=h;
@@ -781,7 +825,7 @@ function renderHisto(){
 /* ---------- répartition ---------- */
 function renderAlloc(){
   const last=sorted().at(-1), tot=totalInclus(last), par={};
-  D.lignes.filter(l=>l.inclus).forEach(l=>par[l.poche]=(par[l.poche]||0)+(+last.v[l.id]||0));
+  D.lignes.filter(l=>!estPrec(l)).forEach(l=>par[l.poche]=(par[l.poche]||0)+(+last.v[l.id]||0));
   const rows=POCHES.filter(p=>p!=="Épargne de précaution" && (par[p]||D.cibles[p])).map(p=>({p,v:par[p]||0,pct:tot?(par[p]||0)/tot:0,c:(D.cibles[p]||0)/100}));
   const W=Math.max(260,document.getElementById("allocChart").clientWidth||800), petit=W<560, lw=petit?0:230, bh=petit?16:22, gap=petit?32:14, dy=petit?18:0, H=rows.length*(bh+gap)+24;
   const maxP=Math.max(0.1,...rows.map(r=>Math.max(r.pct,r.c)))*1.1, X=v=>lw+v/maxP*(W-lw-90);
@@ -809,14 +853,71 @@ function renderAlloc(){
   let h=`<tr><th>Poche</th><th>Montant</th><th>Part</th><th>Cible</th><th>Écart (€)</th><th style="text-align:left">Statut</th></tr>`;
   rows.forEach(r=>{ const [c,t]=alerte(r);
     h+=`<tr><td>${esc(r.p)}</td><td data-l="Montant">${fmtE(r.v)}</td><td data-l="Part">${fmtP(r.pct)}</td><td data-l="Cible">${fmtP(r.c,0)}</td><td data-l="Écart">${(r.v-r.c*tot)>=0?"+":""}${fmtE(r.v-r.c*tot)}</td><td data-l="Statut" style="text-align:left"><span class="badge"><span class="dot" style="background:${c}"></span>${t}</span></td></tr>`; });
-  document.getElementById("allocTable").innerHTML=h+`<tr><td><b>Total investi</b></td><td data-l="Montant"><b>${fmtE(tot)}</b></td><td class="vide" colspan="4"></td></tr>`;
+  document.getElementById("allocTable").innerHTML=h+`<tr><td><b>Total placé</b></td><td data-l="Montant"><b>${fmtE(tot)}</b></td><td class="vide" colspan="4"></td></tr>`;
 }
+
+/* ---------- évolution (anneaux : du centre = aujourd'hui vers la retraite) ---------- */
+const FAM=[["Actions","var(--s1)"],["Immobilier (SCPI)","var(--s2)"],["Obligations et fonds euros","var(--s3)"],["Or et matières premières","var(--s4)"],["Crypto","var(--s5)"],["Épargne de précaution","var(--axis)"]];
+const FAM_POCHE={"Actions monde":0,"Petites capitalisations":0,"SCPI":1,"Obligations, fonds euros & monétaire":2,"Or":3,"Matières premières":3,"Crypto":4};
+let evoS=1;
+function evolution(R,strat){
+  const h=D.hyp, norm=a=>{ const s=a.reduce((t,x)=>t+x,0); return s?a.map(x=>x/s):a; };
+  const parFam=o=>{ const a=[0,0,0,0,0]; for(const p in o) if(p in FAM_POCHE) a[FAM_POCHE[p]]+=+o[p]||0; return a; };
+  let x=[0,0,0,0,0]; D.lignes.filter(l=>!estPrec(l)).forEach(l=>x[FAM_POCHE[l.poche]??0]+=+R.last.v[l.id]||0);
+  const cible=norm(parFam(D.cibles)), mix=norm(D.mix);
+  // stratégie 2 : la part du « pont » (années sans salaire ni pension) est en obligations et fonds euros
+  const w=strat===2&&R.o.K2?R.o.pont/R.o.K2:0, fin=mix.map((m,f)=>m*(1-w)+(f===2?w:0));
+  const age=strat===1?h.ageS1:h.ageS2, endI=(h.anneeNaiss+age)*12, bascule=Math.max(R.lastI,Math.min((h.anneeNaiss+50)*12,endI-60));
+  const etapes=(strat===1?[40,50,60]:[40,45,50,55]).filter(a=>a<age).map(a=>[a,(h.anneeNaiss+a)*12]).filter(e=>e[1]>R.lastI).concat([[age,endI]]);
+  const vue=(nom,sous,y)=>{ const v=y.concat(R.P), t=v.reduce((s,z)=>s+z,0); return {nom,sous,v,t,p:v.map(z=>t?z/t:0)}; };
+  const out=[vue("Aujourd'hui",ymLab(R.last.mois),x)]; let depart=null;
+  for(let k=1;k<R.pReel.length&&R.pReel[k].i<=endI;k++){
+    const i=R.pReel[k].i, T=R.pReel[k].v-R.P, avant=R.pReel[k-1].v-R.P, m=Math.min(T,R.mPlan*Math.pow(1+h.croissVers/100,Math.max(0,Math.floor(i/12)-R.baseYear)));
+    x=x.map(z=>avant?z*(T-m)/avant:0);
+    if(i<=bascule){ const manque=x.map((z,f)=>Math.max(0,cible[f]*T-z)), s=manque.reduce((t,z)=>t+z,0); x=x.map((z,f)=>z+m*(s?manque[f]/s:cible[f])); }
+    else { depart=depart||norm(x); const u=(i-bascule)/(endI-bascule); x=depart.map((d,f)=>T*(d+(fin[f]-d)*u)); }
+    const e=etapes.find(q=>q[1]===i); if(e) out.push(vue(e[0]+" ans",String(Math.floor(i/12)),x));
+  }
+  return {out,w,age,bascule};
+}
+function renderEvol(){
+  const R=compute(), E=evolution(R,evoS), A=E.out, h=D.hyp, box=document.getElementById("evoChart");
+  document.querySelectorAll("#evoSeg button").forEach(b=>{ b.textContent=b.dataset.e==="1"?`S1 · ${h.ageS1} ans`:`S2 · ${h.ageS2} ans`; b.classList.toggle("on",+b.dataset.e===evoS); });
+  document.getElementById("evoLeg").innerHTML=FAM.map(([n,c],f)=>A.some(a=>a.p[f]>0)?`<span><i class="sw" style="background:${c};width:11px;height:11px"></i>${n}</span>`:"").join("");
+  const W=Math.max(260,Math.min(620,box.clientWidth||600)), petit=W<480, c=W/2, r0=W*(petit?.15:.14), ep=(c-4-r0)/(A.length-1);
+  const pt=(r,a)=>`${(c+r*Math.sin(a)).toFixed(2)},${(c-r*Math.cos(a)).toFixed(2)}`;
+  const arc=(ri,re,a,b)=>{ b=Math.min(b,a+2*Math.PI-1e-4); const g=b-a>Math.PI?1:0; return ri?`M${pt(re,a)}A${re},${re} 0 ${g} 1 ${pt(re,b)}L${pt(ri,b)}A${ri},${ri} 0 ${g} 0 ${pt(ri,a)}Z`:`M${c},${c}L${pt(re,a)}A${re},${re} 0 ${g} 1 ${pt(re,b)}Z`; };
+  let g="", lab="";
+  A.forEach((q,j)=>{ const ri=j?r0+(j-1)*ep:0, re=j?ri+ep:r0; let a=0;
+    q.p.forEach((p,f)=>{ if(p<=0) return; const b=a+p*2*Math.PI, mid=(a+b)/2, r=j?(ri+re)/2:r0*.62;
+      g+=`<path class="ev" data-j="${j}" data-f="${f}" d="${arc(ri,re,a,b)}" fill="${FAM[f][1]}" stroke="var(--surface)" stroke-width="2"/>`;
+      if((b-a)*r>(petit?30:36)&&ep>16&&!(j&&f===5)) lab+=`<text x="${(c+r*Math.sin(mid)).toFixed(1)}" y="${(c-r*Math.cos(mid)+4).toFixed(1)}" text-anchor="middle" style="fill:${f===5?"var(--ink)":f===3?"#0b0b0b":"#fff"};font-weight:600;font-size:${petit?10.5:12}px;pointer-events:none">${Math.round(p*100)} %</text>`;
+      a=b; });
+    if(j){ const y=c-(ri+re)/2, l=petit?40:48; lab+=`<g style="pointer-events:none"><rect x="${c-l/2}" y="${y-8}" width="${l}" height="16" rx="8" fill="var(--surface)"/><text x="${c}" y="${y+4}" text-anchor="middle" style="fill:var(--ink);font-weight:600;font-size:${petit?10:11.5}px">${q.nom}</text></g>`; } });
+  box.innerHTML=`<svg width="${W}" height="${W}" role="img" aria-label="Répartition par famille d'actifs, d'aujourd'hui au centre à ${E.age} ans à l'extérieur">${g}${lab}</svg>`;
+  box.querySelectorAll(".ev").forEach(el=>{ const q=A[+el.dataset.j], f=+el.dataset.f;
+    el.addEventListener("pointermove",e=>showTip(e,`<div class="t">${esc(FAM[f][0])}</div><div class="r"><span>${q.nom} (${q.sous})</span><b>${fmtP(q.p[f])}</b></div><div class="r"><span>Montant</span><b>${j0(q.v[f],+el.dataset.j)}</b></div>`));
+    el.addEventListener("pointerleave",souris(hideTip)); });
+  document.getElementById("evoTable").innerHTML=`<tr><th>Famille</th>${A.map(q=>`<th>${q.nom}<br>${q.sous}</th>`).join("")}</tr>`+
+    FAM.map(([n],f)=>A.some(q=>q.p[f]>0)?`<tr><td>${n}</td>${A.map((q,j)=>`<td><b>${fmtP(q.p[f],q.p[f]<.1?1:0)}</b><br><span class="note">${j0(q.v[f],j)}</span></td>`).join("")}</tr>`:"").join("")+
+    `<tr><td><b>Capital</b></td>${A.map((q,j)=>`<td><b>${j0(q.t,j)}</b></td>`).join("")}</tr>`;
+  const K=evoS===1?R.o.K1:R.o.K2, v=A.at(-1).t-R.P;
+  document.getElementById("evoNote").innerHTML=[`Projection avec ${fmtE(R.mPlan)}/mois, en supposant le même rendement pour toutes les familles.`,
+    `Jusqu'à ${Math.floor(E.bascule/12)-h.anneeNaiss} ans, rien n'est vendu : tes versements vont vers ce qui est sous la cible (onglet Hypothèses &amp; plan). Ensuite, le portefeuille glisse chaque année vers celui de la retraite.`,
+    evoS===2?`À ${h.ageS2} ans, ${fmtP(E.w,0)} du capital placé sert de « pont » jusqu'à ${h.ageS1} ans : il est en obligations et fonds euros, puis il est dépensé. Cela suppose de vendre une partie des actions entre 50 et ${h.ageS2} ans.`:"",
+    v<K?`<b>Attention :</b> ton plan mène à ≈ ${fmtK(v)} placés à ${E.age} ans, pour ${fmtK(K)} nécessaires. Le graphique montre la répartition à viser si tu atteins ce capital.`:`Ton plan mène à ≈ ${fmtK(v)} placés à ${E.age} ans, pour ${fmtK(K)} nécessaires.`].filter(Boolean).join("<br>");
+  const s=D.mix.reduce((t,x)=>t+(+x||0),0), mt=document.getElementById("mixTable");
+  mt.innerHTML=`<tr><th>Famille</th><th>Part %</th></tr>`+D.mix.map((m,f)=>`<tr><td>${FAM[f][0]}</td><td><input type="number" min="0" step="1" data-m="${f}" value="${m}"></td></tr>`).join("")+`<tr><td><b>Total</b></td><td><b style="color:${Math.abs(s-100)<.01?"var(--goodText)":"var(--crit)"}">${s} %</b></td></tr>`;
+  mt.querySelectorAll("input").forEach(i=>i.onchange=()=>{ D.mix[+i.dataset.m]=Math.max(0,parseFloat(i.value)||0); save(); renderAll(); });
+}
+const j0=(v,j)=>j?fmtK(v):fmtE(v);
+document.getElementById("evoSeg").onclick=e=>{ const b=e.target.closest("button"); if(b){ evoS=+b.dataset.e; renderEvol(); } };
 
 /* ---------- exposition ---------- */
 function exposition(){
   const last=sorted().at(-1), tot=totalInclus(last), pays={}, ent={};
   let sansDetail=0;
-  D.lignes.filter(l=>l.inclus).forEach(l=>{
+  D.lignes.filter(l=>!estPrec(l)).forEach(l=>{
     const v=+last.v[l.id]||0; if(!v) return;
     const pr=D.profils[l.profil];
     if(!pr){ pays.autres=(pays.autres||0)+v; return; }
@@ -951,7 +1052,7 @@ document.querySelectorAll(".imp").forEach(x=>x.onchange=e=>{ const f=e.target.fi
   r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!valide(d)) throw 0; if(!D||confirm("Remplacer les données actuelles par cette sauvegarde ?")){ jeterBrouillon(); D=migrer(d); save(); afficherTout(); } }
     catch(_){ alert("Fichier de sauvegarde invalide."); } }; r.readAsText(f); e.target.value=""; });
 document.getElementById("csv").onclick=()=>{
-  const head=["Mois","Capital investi","Versé",...D.lignes.map(l=>l.nom)];
+  const head=["Mois","Capital placé","Versé",...D.lignes.map(l=>l.nom)];
   const rows=sorted().map(s=>[s.mois,totalInclus(s).toFixed(2),(s.verse||0).toFixed(2),...D.lignes.map(l=>(+s.v[l.id]||0).toFixed(2))]);
   const csv=[head,...rows].map(r=>r.map(c=>`"${String(c).replace(".",",").replace(/"/g,'""')}"`).join(";")).join("\n");
   download("suivi-epargne-historique.csv","\ufeff"+csv,"text/csv"); };
@@ -968,7 +1069,7 @@ document.getElementById("nav").onclick=e=>{ const b=e.target.closest("button"); 
   document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x===b));
   document.querySelectorAll("main section").forEach(s=>s.classList.toggle("on",s.id===b.dataset.s));
   renderAll(); };
-function renderAll(){ if(!D) return; renderBord(); renderGains(); renderRendement(); renderHisto(); renderAlloc(); renderExpo(); renderHyp(); renderData(); }
+function renderAll(){ if(!D) return; renderBord(); renderGains(); renderRendement(); renderHisto(); renderAlloc(); renderEvol(); renderExpo(); renderHyp(); renderData(); }
 let largeur=innerWidth;
 addEventListener("resize",()=>{ if(innerWidth===largeur) return; largeur=innerWidth; clearTimeout(window._rt); window._rt=setTimeout(renderAll,150); });
 function afficherTout(){ document.body.classList.toggle("vide",!D); if(D){ renderAll(); preparerForm(); } renderSync(); }
