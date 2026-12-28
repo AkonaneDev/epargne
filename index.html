@@ -684,14 +684,17 @@ function renderRendement(){
   document.getElementById("rHint").textContent=`Valeurs au ${jour(fin)}. Avant impôt.`;
   const T=document.getElementById("rTiles"), tb=document.getElementById("rTable"), note=document.getElementById("rNote");
   if(!avec.length){ T.innerHTML=""; tb.innerHTML=""; note.textContent="Aucun versement connu pour l'instant : importe ton historique ci-dessous, ou indique le montant investi à chaque saisie mensuelle."; return; }
-  const tot=bilanFlux(tous,fin,avec.reduce((t,r)=>t+r.v,0)), sg=(v,f)=>v==null?"—":(v>=0?"+":"")+f(v), pc=v=>fmtP(v);
+  const inv=bilanFlux(tous,fin,avec.reduce((t,r)=>t+r.v,0));
+  // épargne de précaution : comptée comme versée dès le départ, à 0 % (sans elle, pas d'investissement)
+  const prec=D.lignes.filter(l=>!l.inclus&&val(l)>0), fPrec=prec.map(l=>({d:inv.debut,l:l.id,m:val(l)}));
+  const tot=prec.length?bilanFlux(tous.concat(fPrec),fin,inv.v+fPrec.reduce((t,f)=>t+f.m,0)):inv, sg=(v,f)=>v==null?"—":(v>=0?"+":"")+f(v), pc=v=>fmtP(v);
   T.innerHTML=[["Total versé",fmtE(tot.verse),`depuis le ${jour(tot.debut)}`],["Gain",sg(tot.gain,fmtE),`valeur ${fmtE(tot.v)}`+(tot.repris?` · ${fmtE(tot.repris)} récupérés`:"")],
-    ["Rendement absolu",sg(tot.abs,pc),"depuis le début"],["Rendement annuel",(tot.est&&tot.an!=null?"≈ ":"")+sg(tot.an,pc),"par an, en moyenne"]]
+    ["Rendement absolu",sg(tot.abs,pc),prec.length?`hors précaution : ${sg(inv.abs,pc)}`:"depuis le début"],["Rendement annuel",(tot.est&&tot.an!=null?"≈ ":"")+sg(tot.an,pc),prec.length?`hors précaution : ${sg(inv.an,pc)}`:"par an, en moyenne"]]
     .map(([a,b,c])=>`<div class="tile"><div class="lab">${a}</div><div class="val">${b}</div><div class="det">${c}</div></div>`).join("");
   const td=(l,v)=>`<td data-l="${l}">${v}</td>`, ligne=r=>`<tr><td>${r.g?`<b>${r.n}</b>`:esc(r.n)}</td>${td("Versé",fmtE(r.verse))}${td("Valeur",fmtE(r.v))}${td("Gain",sg(r.gain,fmtE))}${td("Rendement absolu",sg(r.abs,pc))}${td("Rendement annuel",`<b>${r.est&&r.an!=null?"≈ ":""}${sg(r.an,pc)}</b>`)}${td("Depuis",jour(r.debut))}</tr>`;
   tb.innerHTML=`<tr><th>Ligne</th><th>Versé</th><th>Valeur</th><th>Gain</th><th>Absolu</th><th>Annuel</th><th>Depuis</th></tr>`+avec.map(ligne).join("")+
-    (vendu.length?ligne({n:"Lignes vendues",...bilanFlux(vendu,fin,0),an:null}):"")+ligne({n:"Total",g:1,...tot});
-  note.innerHTML=[tot.est?"« ≈ » : une partie des dates d'achat est estimée.":"",sans.length?`<b>Historique manquant, non compté dans le total :</b> ${sans.map(l=>`${esc(l.nom)} (${fmtE(val(l))})`).join(", ")}.`:""].filter(Boolean).join("<br>");
+    (vendu.length?ligne({n:"Lignes vendues",...bilanFlux(vendu,fin,0),an:null}):"")+(prec.length?ligne({n:"Total investi",g:1,...inv})+prec.map((l,i)=>ligne({n:l.nom+" (précaution)",...bilanFlux([fPrec[i]],fin,fPrec[i].m),an:0})).join(""):"")+ligne({n:prec.length?"Total avec précaution":"Total",g:1,...tot});
+  note.innerHTML=[prec.length?"Épargne de précaution : comptée à 0 %, comme si elle était là depuis ton premier versement.":"",D.lignes.some(l=>l.poche==="SCPI"&&l.inclus&&de(l.id).length)?"SCPI : les loyers réinvestis font partie du gain. Si tu saisis la valeur au prix d'achat des parts, les frais retenus à la revente ne sont pas déduits.":"",tot.est?"« ≈ » : une partie des dates d'achat est estimée.":"",sans.length?`<b>Historique manquant, non compté dans le total :</b> ${sans.map(l=>`${esc(l.nom)} (${fmtE(val(l))})`).join(", ")}.`:""].filter(Boolean).join("<br>");
 }
 document.getElementById("impH").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(), msg=document.getElementById("rMsg");
   r.onload=()=>{ let h; try{ h=JSON.parse(r.result); if(h.type!=="historique-epargne"||!Array.isArray(h.lignes)||!Array.isArray(h.flux)||!h.flux.every(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.d)&&Number.isFinite(x.m)&&h.lignes.includes(x.l))) throw 0; }catch(_){ msg.textContent="Ce n'est pas un fichier d'historique valide."; return; }
