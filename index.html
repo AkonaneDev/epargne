@@ -264,7 +264,7 @@ details summary{cursor:pointer;color:var(--ink2);font-size:13px}
   <div class="card">
     <h2>Détail et alertes</h2>
     <div class="scroll"><table id="allocTable" class="cards"></table></div>
-    <p class="note" style="margin-top:10px">Règles rappel : crypto ≤ 2 % (rééquilibrer au-delà de 4 %) · SCPI plafonnée à 20–25 % · Petites capitalisations ≈ 5–8 % · Matières premières : plus de versements.</p>
+    <p class="note" style="margin-top:10px">Règles rappel : crypto ≤ 2 % (rééquilibrer au-delà de 4 %) · SCPI plafonnée à 20–25 % · Petites capitalisations ≈ 5–8 %.</p>
   </div>
 </section>
 
@@ -434,7 +434,7 @@ details summary{cursor:pointer;color:var(--ink2);font-size:13px}
 
 <script>
 "use strict";
-const VERSION = "28/12/2026 – 9";
+const VERSION = "01/01/2027 – 10";
 const KEY = "epargne_v1", BROUILLON = "epargne_brouillon";
 const POCHES = ["Actions monde","Petites capitalisations","SCPI","Or","Crypto","Obligations, fonds euros & monétaire","Matières premières","Épargne de précaution"];
 /* valeurs d'exemple : les vraies sont dans le fichier de données, jamais dans ce code */
@@ -887,7 +887,7 @@ function renderAlloc(){
     if(r.p==="Crypto"&&r.pct>0.04) return ["var(--crit)","Au-dessus de 4 % : rééquilibrer"];
     if(r.p==="SCPI"&&r.pct>0.25) return ["var(--crit)","Au-dessus de 25 % : loyers vers le PEA"];
     if(r.p==="Petites capitalisations"&&r.pct>0.08) return ["var(--warn)","Au-dessus de 8 % : pause des versements"];
-    if(r.p==="Matières premières"&&r.v>0) return ["var(--good)","Conservé, plus de versements"];
+    if(r.c===0&&r.v>0&&r.p!=="Crypto"&&r.pct<=0.05) return ["var(--good)","Conservé, plus de versements"];
     if(Math.abs(r.pct-r.c)<=0.05) return ["var(--good)","OK"];
     return ["var(--warn)", r.pct<r.c?"Sous la cible : orienter les versements ici":"Au-dessus de la cible"];
   };
